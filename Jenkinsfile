@@ -29,13 +29,12 @@ pipeline {
     }
     stage('Security Scan ZAP') {
       steps {
-        sh '''
-          docker rm -f zap || true
-          docker run --name zap --network devsecops ghcr.io/zaproxy/zaproxy:stable \
-            zap-full-scan.py -t "http://appsegura:5000/?input=hola" -r zap_report.html -I || true
-          docker cp zap:/zap/wrk/zap_report.html . || true
-          docker rm -f zap || true
-        '''
+        sh 'docker rm -f zap || true'
+        sh 'docker volume rm -f zapwrk || true'
+        sh 'docker volume create zapwrk'
+        sh 'docker run --name zap --network devsecops -v zapwrk:/zap/wrk ghcr.io/zaproxy/zaproxy:stable zap-full-scan.py -t "http://appsegura:5000/?input=hola" -r zap_report.html -I || true'
+        sh 'docker cp zap:/zap/wrk/zap_report.html . || true'
+        sh 'docker rm -f zap || true'
       }
     }
   }
